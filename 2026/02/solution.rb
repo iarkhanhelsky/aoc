@@ -7,28 +7,23 @@ class Solution
   end
 
   def travel(prog, distances)
-    prog = 'r' + prog
-    i = 0
-    s = 0
-    while i < prog.size - 1
-      k = prog[i] + prog[i + 1]
-      s += distances[k]
-      i += 1
-    end
-
-    s
+    (['r'] + prog.chars).each_cons(2)
+                        .map { |i, j| distances[i + j] }
+                        .sum
   end
 
   def travel2(prog, distances)
-    p_chars = prog.chars
-    c = 'r'
-    s = 0
+    p_chars = prog.chars.tally
 
-    while p_chars.size > 0
-      n = p_chars.max_by { |c0| distances[c + c0] }
-      s += distances[c + n]
-      p_chars.delete_at(p_chars.index(n))
-      c = n
+    s = 0
+    c = 'r'
+    until p_chars.empty?
+      c0 = p_chars.keys.max_by { |k| distances[c + k] }
+      s += distances[c + c0]
+      s += (p_chars[c0] - 1) * distances[c0 + c0] if p_chars[c0] > 1
+      p_chars.delete(c0)
+
+      c = c0
     end
 
     s
@@ -40,8 +35,7 @@ class Solution
     waypoints.size.times do |i|
       waypoints.size.times do |j|
         k = waypoints[i] + waypoints[j]
-
-        dist[k] = j <= i ? (j - i + 6) : j - i
+        dist[k] = j <= i ? (j - i + waypoints.size) : j - i
       end
     end
 
