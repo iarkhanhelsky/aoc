@@ -35,7 +35,7 @@ class Solution
     waypoints.size.times do |i|
       waypoints.size.times do |j|
         k = waypoints[i] + waypoints[j]
-        dist[k] = j <= i ? (j - i + waypoints.size) : j - i
+        dist[k] = (j - i + waypoints.size - 1) % waypoints.size + 1
       end
     end
 
