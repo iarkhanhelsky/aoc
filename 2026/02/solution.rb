@@ -1,26 +1,27 @@
 class Solution
+  WAYPOINTS = 'roygbv'
   def run(lines)
-    distances = distances('roygbv')
-    yield lines.map { |l| travel(l, distances) }
+    yield lines.map { |l| travel(l) }
     puts '---'
-    yield lines.map { |l| travel2(l, distances) }
+    yield lines.map { |l| travel2(l) }
   end
 
-  def travel(prog, distances)
-    (['r'] + prog.chars).each_cons(2)
-                        .map { |i, j| distances[i + j] }
+  def travel(prog)
+    (['r'] + prog.chars).map { |c| WAYPOINTS.index(c) }
+                        .each_cons(2)
+                        .map { |i, j| dist(i, j) }
                         .sum
   end
 
-  def travel2(prog, distances)
-    p_chars = prog.chars.tally
+  def travel2(prog)
+    p_chars = prog.chars.map { |c| WAYPOINTS.index(c) }.tally
 
     s = 0
-    c = 'r'
+    c = WAYPOINTS.index('r')
     until p_chars.empty?
-      c0 = p_chars.keys.max_by { |k| distances[c + k] }
-      s += distances[c + c0]
-      s += (p_chars[c0] - 1) * distances[c0 + c0] if p_chars[c0] > 1
+      c0 = p_chars.keys.max_by { |k| dist(c, k) }
+      s += dist(c, c0)
+      s += (p_chars[c0] - 1) * dist(c0, c0) if p_chars[c0] > 1
       p_chars.delete(c0)
 
       c = c0
@@ -29,16 +30,7 @@ class Solution
     s
   end
 
-  def distances(waypoints)
-    dist = {}
-
-    waypoints.size.times do |i|
-      waypoints.size.times do |j|
-        k = waypoints[i] + waypoints[j]
-        dist[k] = (j - i + waypoints.size - 1) % waypoints.size + 1
-      end
-    end
-
-    dist
+  def dist(i, j)
+    (j - i + WAYPOINTS.size - 1) % WAYPOINTS.size + 1
   end
 end
