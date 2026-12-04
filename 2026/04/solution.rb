@@ -1,48 +1,36 @@
 class Solution
   def run(lines)
     yield lines.reject(&:empty?).map { |l| cost(l) }.sum
+    yield cost(lines.join)
   end
 
   def cost(barcode)
-    chars = barcode.chars
-    palette = chars.reject { |c| c == '?' }.uniq.freeze
-    return 1 if chars.uniq == ['?']
+    barcode = barcode.chars
+    n = 1
+    while n < barcode.size
+      return n if costn(barcode, n)
 
-    candidates = pick_next(chars, 0, palette).dup
-    # all = []
-    until candidates.empty?
-      candidates.sort_by!(&:size)
-      n = candidates.shift
-
-
-      next if n.size >= barcode.size
-      return n.size if check(barcode, n)
-
-      t = pick_next(barcode, n.size, palette).map { |e| n + e }
-      candidates += t
+      n += 1
     end
 
-    # all.sort_by!(&:size).first.size\
-    barcode.size
+    return barcode.size
   end
 
-  def pick_next(chars, offset, palette)
-    return palette if chars[offset] == '?'
-
-    [chars[offset]]
-  end
-
-  def check(barcode, pattern)
-    # barcode ?vb??
-    # pattern bv
-    i = 0
+  def costn(barcode, n)
     j = 0
+    while j < n
+      i = j
+      mask = '?'
 
-    while i < barcode.size
-      return false if barcode[i] != '?' && barcode[i] != pattern[j]
+      while i < barcode.size
+        c = barcode[i]
+        mask = c if mask == '?'
+        return false if c != mask && c != '?'
 
-      i += 1
-      j = (j + 1) % pattern.size
+        i += n
+      end
+
+      j += 1
     end
 
     true

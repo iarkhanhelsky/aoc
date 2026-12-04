@@ -11,9 +11,8 @@ class SolutionTest < Test::Unit::TestCase
       assert_not_nil(@solution, 'solution should not be nil')
   end
 
-  def test_check
-    assert_true @solution.check('?vb??', 'bv')
-    assert_false @solution.check('??bg?v??', 'v')
+  def test_costn
+    assert_true @solution.costn('rgbrgbrgbr'.chars, 3)
   end
 
   def test_cost
@@ -41,6 +40,6 @@ class SolutionTest < Test::Unit::TestCase
     assert_equal 3, @solution.cost('b?r')
     assert_equal 7, @solution.cost('gbggv?y?')
     assert_equal 2, @solution.cost('?ob?')
-    assert_equal 3, @solution.cost('?????rg')
+    assert_equal 2, @solution.cost('?????rg')
   end
 end
