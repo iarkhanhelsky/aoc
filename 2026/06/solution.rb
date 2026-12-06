@@ -1,3 +1,5 @@
+require 'matrix'
+
 class Solution
   def run(lines)
     connections = read(lines)
@@ -126,25 +128,16 @@ class Solution
 
     final = Set.new
     valid.uniq.each do |grid|
-      gx_b, gy_b = grid[b][0] - grid[a][0], grid[b][1] - grid[a][1]
-      gx_c, gy_c = grid[c][0] - grid[a][0], grid[c][1] - grid[a][1]
-      gx_t, gy_t = grid[t][0] - grid[a][0], grid[t][1] - grid[a][1]
+      g_a, g_b, g_c, g_t = *grid.values_at(a, b, c, t).map { |p| Vector[*p] }
+      e_a, e_b, e_c = *prereq.values_at(a, b, c).map { |p| Vector[*p] }
 
-      ex_b, ey_b = prereq[b][0] - prereq[a][0], prereq[b][1] - prereq[a][1]
-      ex_c, ey_c = prereq[c][0] - prereq[a][0], prereq[c][1] - prereq[a][1]
+      e_mat = Matrix.columns([e_b - e_a, e_c - e_a])
+      g_mat = Matrix.columns([g_b - g_a, g_c - g_a])
+      transform = e_mat * g_mat.inv
 
-      det = (gx_b * gy_c - gx_c * gy_b).to_f
-      raise 'collinear grid points (det == 0)' if det.zero?
+      e_t = e_a + transform * (g_t - g_a)
 
-      # solve G * [u, v]^T = [gx_t, gy_t]^T
-      u = (gx_t * gy_c - gx_c * gy_t) / det
-      v = (gx_b * gy_t - gx_t * gy_b) / det
-
-      # apply weights (u, v) to euclidean basis vectors
-      x_t = prereq[a][0] + u * ex_b + v * ex_c
-      y_t = prereq[a][1] + u * ey_b + v * ey_c
-
-      final << [x_t.to_i, y_t.to_i]
+      final << e_t.to_a.map(&:to_i)
     end
 
     final
@@ -166,6 +159,7 @@ class Solution
     while !queue.empty?
       n = queue.shift
       next if visited.include?(n)
+
       visited << n
 
       next if finish == n
@@ -173,11 +167,11 @@ class Solution
 
       connections[n].each do |n1|
         s = score[n] + 1
-        if !score.key?(n1) || score[n1] > s
-          queue << n1
-          come_from[n1] = n
-          score[n1] = s
-        end
+        next if score.key?(n1) && score[n1] <= s
+
+        queue << n1
+        come_from[n1] = n
+        score[n1] = s
       end
     end
 
