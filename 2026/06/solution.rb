@@ -53,13 +53,10 @@ class Solution
   end
 
   def remove(connections, key)
-    connections.each_key do |k|
-      values = connections[k]
-      next unless values.include?(key)
-      values.delete(key)
-    end
+    neighbours = connections.delete(key)
+    return unless neighbours
 
-    connections.delete(key)
+    neighbours.each { |n| connections[n].delete(key) }
   end
 
   def shave(connections)
@@ -73,7 +70,7 @@ class Solution
     [*prereq.keys, target].each do |p|
       next unless chebyshev.key?(p)
 
-      mdc = paths(connections, center, p).first
+      mdc = paths(connections, center, p)
       chc = chebyshev[p]
       dc = mdc - chc
 
@@ -85,49 +82,25 @@ class Solution
 
     a, b, c = *prereq.keys
     t = target
-    md_ab = paths(connections, a, b).first
-    md_ac = paths(connections, a, c).first
-    md_bc = paths(connections, b, c).first
 
-    md_at = paths(connections, a, t).first
-    md_bt = paths(connections, b, t).first
-    md_ct = paths(connections, c, t).first
+    md_expect = [[a, b], [a, c], [b, c], [a, t], [b, t], [c, t]].map { |p| paths(connections, *p) }
+    ed_ab, ed_ac, ed_bc = *[[a, b], [a, c], [b, c]].map { |x, y| edist(*prereq[x], *prereq[y]) }
 
+    valid = candidates[a].product(candidates[b], candidates[c], candidates[t]).filter_map do |p_a, p_b, p_c, p_t|
+      md_p = [[p_a, p_b], [p_a, p_c], [p_b, p_c], [p_a, p_t], [p_b, p_t], [p_c, p_t]].map { |i, j| mdist(*i, *j) }
+      next unless md_p == md_expect
 
-    ed_ab = edist(*prereq[a], *prereq[b])
-    ed_ac = edist(*prereq[a], *prereq[c])
-    ed_bc = edist(*prereq[b], *prereq[c])
+      # verify ratios in grid and euclidian coords
+      s_ab = ed_ab / edist(*p_a, *p_b)
+      s_ac = ed_ac / edist(*p_a, *p_c)
+      s_bc = ed_bc / edist(*p_b, *p_c)
 
-    valid = []
-    candidates[a].each do |p_a|
-      candidates[b].each do |p_b|
-        next unless mdist(*p_a, *p_b) == md_ab
+      next if (s_ab - s_ac).abs > 1e-4 || (s_ab - s_bc).abs > 1e-4
 
-        candidates[c].each do |p_c|
-          next unless mdist(*p_a, *p_c) == md_ac
-          next unless mdist(*p_b, *p_c) == md_bc
-
-          candidates[t].each do |p_t|
-            next unless mdist(*p_a, *p_t) == md_at
-            next unless mdist(*p_b, *p_t) == md_bt
-            next unless mdist(*p_c, *p_t) == md_ct
-
-            # verify ratios in grid and euclidian coords
-            s_ab = ed_ab / edist(*p_a, *p_b)
-            s_ac = ed_ac / edist(*p_a, *p_c)
-            s_bc = ed_bc / edist(*p_b, *p_c)
-
-            next if (s_ab - s_ac).abs > 1e-4 || (s_ab - s_bc).abs > 1e-4
-
-            valid << { a => p_a, b => p_b, c => p_c, t => p_t }
-          end
-
-        end
-      end
+      { a => p_a, b => p_b, c => p_c, t => p_t }
     end
 
-    final = Set.new
-    valid.uniq.each do |grid|
+    valid.uniq.inject(Set.new) do |final, grid|
       g_a, g_b, g_c, g_t = *grid.values_at(a, b, c, t).map { |p| Vector[*p] }
       e_a, e_b, e_c = *prereq.values_at(a, b, c).map { |p| Vector[*p] }
 
@@ -137,10 +110,8 @@ class Solution
 
       e_t = e_a + transform * (g_t - g_a)
 
-      final << e_t.to_a.map(&:to_i)
+      final + [e_t.to_a.map(&:to_i)]
     end
-
-    final
   end
 
   def mdist(i1, j1, i2, j2)
@@ -153,16 +124,12 @@ class Solution
 
   def paths(connections, start, finish)
     queue = [start]
-    visited = Set.new
     score = {start => 0}
-    come_from = {}
+
     while !queue.empty?
       n = queue.shift
-      next if visited.include?(n)
 
-      visited << n
-
-      next if finish == n
+      break if finish == n
       next unless connections[n]
 
       connections[n].each do |n1|
@@ -170,18 +137,10 @@ class Solution
         next if score.key?(n1) && score[n1] <= s
 
         queue << n1
-        come_from[n1] = n
         score[n1] = s
       end
     end
 
-    path = []
-    curr = finish
-    while curr
-      path << curr
-      curr = come_from[curr]
-    end
-
-    [score[finish], path.reverse]
+    score[finish]
   end
 end
